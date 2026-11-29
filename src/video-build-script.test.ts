@@ -52,6 +52,18 @@ describe("video build scripts", () => {
     });
   });
 
+  const hasFfmpeg = spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
+  it.skipIf(!hasFfmpeg).each(["webm", "mp4"])("matches the eye-position guide at frame 4 in %s", (extension) => {
+    const result = spawnSync("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-i", resolve(projectRoot, "media", `liang-evolution.${extension}`),
+      "-i", resolve(projectRoot, "media/source-frames/lianghua-guides/004.png"),
+      "-filter_complex", "[0:v]select='eq(n,4)',setpts=PTS-STARTPTS[frame];[1:v]format=yuv420p[ref];[frame][ref]ssim=stats_file=-:shortest=1",
+      "-frames:v", "1", "-f", "null", "-",
+    ], { encoding: "utf8" });
+    expect(result.status).toBe(0);
+    expect(Number(result.stdout.match(/All:([\d.]+)/)?.[1])).toBeGreaterThan(0.97);
+  });
+
   it("does not let repository tools write generated video into public/video", () => {
     const offenders = scriptFiles(resolve(projectRoot, "scripts"))
       .filter((path) => readFileSync(path, "utf8").includes("public/video"));

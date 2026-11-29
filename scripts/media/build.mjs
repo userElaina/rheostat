@@ -48,7 +48,8 @@ function buildVideo(work) {
   }
   const input = join(work, "input");
   mkdirSync(input);
-  names.forEach((name, i) => {
+  const videoSources = [names[0], "lianghua-guides/004", ...names.slice(1)];
+  videoSources.forEach((name, i) => {
     const source = join(sources, name + ".png");
     if (!existsSync(source)) throw new Error(`缺少源图片：${source}`);
     const target = join(input, String(i).padStart(3, "0") + ".png");
@@ -64,13 +65,13 @@ function buildVideo(work) {
     mkdirSync(output);
     // The native CLI samples inputCount / outputCount and repeats the last input at the end.
     // Request exactly eight samples per input, then encode through the first copy of the last image.
-    const outputCount = names.length * framesPerInterval;
+    const outputCount = videoSources.length * framesPerInterval;
     execFileSync(rife, [
       "-i", input, "-o", output, "-n", String(outputCount), "-m", model, "-z", "-f", "%08d.png",
     ], { cwd: dirname(rife), stdio: "inherit" });
     const frames = readdirSync(output).filter((path) => path.endsWith(".png")).sort();
     if (frames.length !== outputCount) throw new Error(`RIFE 插帧数异常：${frames.length}`);
-    names.forEach((_, i) => {
+    videoSources.forEach((_, i) => {
       copyFileSync(join(input, String(i).padStart(3, "0") + ".png"), join(output, frames[i * framesPerInterval]));
     });
     inputArgs = ["-framerate", String(fps), "-i", join(output, "%08d.png")];
@@ -80,6 +81,9 @@ function buildVideo(work) {
     filter += `,tpad=stop=2:stop_mode=clone,minterpolate=fps=${fps}:mi_mode=mci:me_mode=bidir:mc_mode=aobmc:scd=none`;
   }
 
+  // The guide splits the first eight-frame interval into two four-frame intervals.
+  // Keep every second sample there, then resume the regular eight samples per interval.
+  filter += `,select='gte(n,${2 * framesPerInterval})+not(mod(n,2))',settb=1/${fps},setpts=N,fps=${fps}`;
   ffmpeg([
     ...inputArgs, "-filter_complex", `${filter},split=2[webm][mp4]`,
     "-map", "[webm]", "-frames:v", String(frameCount), "-c:v", "libvpx-vp9",
