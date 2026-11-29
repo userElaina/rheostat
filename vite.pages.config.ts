@@ -1,7 +1,8 @@
 import { defineConfig } from "vite";
+import { resolvePagesBase } from "./scripts/pages-base-path.ts";
 
 export default defineConfig({
-  base: "/liang-intensity-calibrator/",
+  base: resolvePagesBase(process.env.PAGES_BASE_PATH),
   build: {
     outDir: "dist-pages",
   },

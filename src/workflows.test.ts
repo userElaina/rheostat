@@ -101,6 +101,11 @@ describe("Pages deployment workflow", () => {
     );
   });
 
+  it("builds for the base path of the Pages site it deploys to", () => {
+    expect(pagesWorkflow).toMatch(/- id: pages\s+uses: actions\/configure-pages@/);
+    expect(pagesWorkflow).toContain("PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}");
+  });
+
   it("accepts an absolute HTTPS origin", () => {
     const result = runApiUrlGuard("https://liang-api.example.workers.dev");
     expect(result.status, result.stderr).toBe(0);
