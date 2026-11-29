@@ -14,6 +14,9 @@ describe("Pages media paths", () => {
     expect(getPosterPath(0, "/liang-intensity-calibrator/")).toBe(
       "/liang-intensity-calibrator/frames/frame-12.webp",
     );
+    expect(getPosterPath(-15, "/liang-intensity-calibrator")).toBe(
+      "/liang-intensity-calibrator/frames/lianghua-00.webp",
+    );
 
     const canvas = document.createElement("canvas");
     document.body.append(canvas);
@@ -28,29 +31,26 @@ describe("Pages media paths", () => {
 });
 
 describe("scoreToVideoTime", () => {
-  it("视频从小难梁开始，到梁祖结束", () => {
-    expect(scoreToVideoTime(-10, 8)).toBe(0);
-    expect(scoreToVideoTime(2.5, 8)).toBe(4);
-    expect(scoreToVideoTime(15, 8)).toBe(8);
-  });
-
-  it("梁化区间停在视频首帧，并限制越界分值", () => {
-    expect(scoreToVideoTime(-15, 8)).toBe(0);
-    expect(scoreToVideoTime(-20, 8)).toBe(0);
-    expect(scoreToVideoTime(20, 8)).toBe(8);
+  it("定位到目标帧中点，并限制越界分值", () => {
+    const duration = 289 / 30;
+    expect(scoreToVideoTime(-20, duration)).toBe(0.5 / 30);
+    expect(scoreToVideoTime(-12.5, duration)).toBe(24.5 / 30);
+    expect(scoreToVideoTime(-10, duration)).toBe(48.5 / 30);
+    expect(scoreToVideoTime(0, duration)).toBe(144.5 / 30);
+    expect(scoreToVideoTime(20, duration)).toBeCloseTo(288.5 / 30, 8);
   });
 });
 
 describe("video scrubbing", () => {
   it("让每个档位的里程碑落在视频的主形态帧上", () => {
-    expect([-10, -5, 0, 5, 10, 15].map(scoreToVideoFrame)).toEqual([
-      0, 48, 96, 144, 192, 240,
+    expect([-15, -10, -5, 0, 5, 10, 15].map(scoreToVideoFrame)).toEqual([
+      0, 48, 96, 144, 192, 240, 288,
     ]);
   });
 
-  it("为连续分值保留 241 个插值帧的位置", () => {
-    expect(scoreToVideoFrame(-15)).toBe(0);
-    expect(scoreToVideoFrame(4.5)).toBe(139);
-    expect(scoreToVideoFrame(15)).toBe(240);
+  it("连续拖动可经过梁化和小难梁之间的全部 49 帧", () => {
+    for (let frame = 0; frame <= 48; frame += 1) {
+      expect(scoreToVideoFrame(-15 + 5 * frame / 48)).toBe(frame);
+    }
   });
 });

@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/copy-pages-media.mjs",
-    "media:posters": "bash scripts/media/build-posters.sh",
+    "media:posters": "node scripts/media/build.mjs posters",
     "preview": "vite preview",
     "test": "vitest",
     "test:e2e": "playwright test"

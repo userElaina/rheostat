@@ -38,13 +38,6 @@ describe("signed score domain", () => {
     });
   });
 
-  it("只有小难梁之前的梁化使用占位图", () => {
-    expect(describeScore(-15).isPlaceholder).toBe(true);
-    expect(describeScore(-10.6).isPlaceholder).toBe(true);
-    expect(describeScore(-10.4).isPlaceholder).toBe(false);
-    expect(describeScore(15).isPlaceholder).toBe(false);
-  });
-
   it("计算相对于完整轨道的百分比", () => {
     expect(describeScore(-15).trackProgress).toBe(0);
     expect(describeScore(0).trackProgress).toBe(0.5);

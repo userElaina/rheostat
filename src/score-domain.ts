@@ -18,9 +18,6 @@ export type StageName = (typeof STAGES)[number];
 // 档位均分整条滑杆：第一档在最小值，最后一档在最大值。
 export const SCORES_PER_STAGE = SCORE_SPAN / (STAGES.length - 1);
 
-// 排在最前面、还没有人像素材的档位数量，这些档位显示占位图。
-export const PLACEHOLDER_STAGE_COUNT = 1;
-
 export interface ScoreDescription {
   score: number;
   displayScore: number;
@@ -29,7 +26,6 @@ export interface ScoreDescription {
   stageIndex: number;
   stageProgress: number;
   trackProgress: number;
-  isPlaceholder: boolean;
 }
 
 export function clampScore(score: number): number {
@@ -57,7 +53,6 @@ export function describeScore(rawScore: number): ScoreDescription {
     stageIndex,
     stageProgress,
     trackProgress: (score - MIN_SCORE) / SCORE_SPAN,
-    isPlaceholder: stageIndex < PLACEHOLDER_STAGE_COUNT,
   };
 }
 

@@ -1,18 +1,9 @@
-import {
-  describeScore,
-  MAX_SCORE,
-  MIN_SCORE,
-  PLACEHOLDER_STAGE_COUNT,
-  SCORES_PER_STAGE,
-} from "./score-domain";
+import { describeScore, STAGES } from "./score-domain";
 
 const VIDEO_FPS = 30;
-const INTERPOLATED_FRAME_COUNT = 241;
+const POSTERS_PER_STAGE = 6;
 const FRAMES_PER_POSTER = 8;
-const PLACEHOLDER_PATH = "frames/placeholder.svg";
-const PLACEHOLDER_FRAME = "placeholder";
-// 视频从第一个有人像素材的档位开始，到最后一个档位结束。
-const VIDEO_START_SCORE = MIN_SCORE + PLACEHOLDER_STAGE_COUNT * SCORES_PER_STAGE;
+const LAST_VIDEO_FRAME = (STAGES.length - 1) * POSTERS_PER_STAGE * FRAMES_PER_POSTER;
 
 export interface VideoRenderer {
   drawPoster(poster: HTMLImageElement, initialScore: number): Promise<void>;
@@ -26,17 +17,14 @@ function mediaPath(baseUrl: string, path: string): string {
   return `${base}${path.replace(/^\/+/, "")}`;
 }
 
-function videoProgress(score: number): number {
-  const { score: clampedScore } = describeScore(score);
-  return Math.max(0, (clampedScore - VIDEO_START_SCORE) / (MAX_SCORE - VIDEO_START_SCORE));
+export function scoreToVideoFrame(score: number): number {
+  return Math.round(describeScore(score).trackProgress * LAST_VIDEO_FRAME);
 }
 
 export function scoreToVideoTime(score: number, duration: number): number {
-  return videoProgress(score) * duration;
-}
-
-export function scoreToVideoFrame(score: number): number {
-  return Math.round(videoProgress(score) * (INTERPOLATED_FRAME_COUNT - 1));
+  // 取帧的中点，避免 WebM 的毫秒时间戳舍入到相邻帧。
+  const target = (scoreToVideoFrame(score) + 0.5) / VIDEO_FPS;
+  return Math.min(target, Math.max(0, duration - 0.5 / VIDEO_FPS));
 }
 
 function posterNumber(score: number): number {
@@ -45,10 +33,11 @@ function posterNumber(score: number): number {
 }
 
 export function getPosterPath(score: number, baseUrl = import.meta.env.BASE_URL): string {
-  if (describeScore(score).isPlaceholder) {
-    return mediaPath(baseUrl, PLACEHOLDER_PATH);
-  }
-  return mediaPath(baseUrl, `frames/frame-${String(posterNumber(score)).padStart(2, "0")}.webp`);
+  const index = posterNumber(score);
+  const isLianghua = index < POSTERS_PER_STAGE;
+  const prefix = isLianghua ? "lianghua" : "frame";
+  const number = isLianghua ? index : index - POSTERS_PER_STAGE;
+  return mediaPath(baseUrl, `frames/${prefix}-${String(number).padStart(2, "0")}.webp`);
 }
 
 function resizeCanvasToDisplaySize(canvas: HTMLCanvasElement): void {
@@ -70,18 +59,13 @@ function getCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
-function clearCanvas(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-  resizeCanvasToDisplaySize(canvas);
-  const context = getCanvasContext(canvas);
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  return context;
-}
-
 function drawSource(
   canvas: HTMLCanvasElement,
   source: CanvasImageSource,
 ): void {
-  const context = clearCanvas(canvas);
+  resizeCanvasToDisplaySize(canvas);
+  const context = getCanvasContext(canvas);
+  context.clearRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
@@ -138,30 +122,11 @@ export function createVideoRenderer(
   let pendingTargetTime: number | null = null;
   let seekInFlight = false;
 
-  const placeholder = new Image();
-  placeholder.src = mediaPath(baseUrl, PLACEHOLDER_PATH);
-
-  const drawPlaceholder = (): void => {
-    canvas.dataset.frame = PLACEHOLDER_FRAME;
-    if (placeholder.complete && placeholder.naturalWidth > 0) {
-      drawSource(canvas, placeholder);
-    } else {
-      clearCanvas(canvas);
-    }
-  };
-
-  placeholder.addEventListener("load", () => {
-    if (describeScore(displayedScore).isPlaceholder) {
-      drawPlaceholder();
-    }
-  });
-
   const drawVideo = (): void => {
-    if (describeScore(displayedScore).isPlaceholder) {
-      drawPlaceholder();
-      return;
-    }
-    if (videoReady && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+    if (
+      videoReady && !seekInFlight && pendingTargetTime === null &&
+      video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+    ) {
       drawSource(canvas, video);
       canvas.dataset.frame = String(scoreToVideoFrame(displayedScore)).padStart(3, "0");
     }
@@ -170,11 +135,7 @@ export function createVideoRenderer(
   const drawDecodedFrame = (): void => {
     drawVideo();
     if (typeof video.requestVideoFrameCallback === "function") {
-      video.requestVideoFrameCallback(() => {
-        if (!seekInFlight && pendingTargetTime === null) {
-          drawVideo();
-        }
-      });
+      video.requestVideoFrameCallback(drawVideo);
     }
   };
 
@@ -221,9 +182,7 @@ export function createVideoRenderer(
       }
       displayedScore = initialScore;
       drawSource(canvas, poster);
-      canvas.dataset.frame = describeScore(initialScore).isPlaceholder
-        ? PLACEHOLDER_FRAME
-        : String(posterNumber(initialScore)).padStart(2, "0");
+      canvas.dataset.frame = String(posterNumber(initialScore) * FRAMES_PER_POSTER).padStart(3, "0");
     },
     async loadVideo() {
       await new Promise<void>((resolve, reject) => {
@@ -236,26 +195,15 @@ export function createVideoRenderer(
         video.load();
       });
 
-      const targetTime = scoreToVideoTime(displayedScore, video.duration);
-      const lastFrameTime = Math.max(0, video.duration - 1 / VIDEO_FPS);
-      await seekVideo(video, Math.min(targetTime, lastFrameTime));
+      await seekVideo(video, scoreToVideoTime(displayedScore, video.duration));
       videoReady = true;
       drawVideo();
     },
     render(score) {
       displayedScore = score;
-      if (describeScore(score).isPlaceholder) {
-        cancelAnimationFrame(seekFrame);
-        pendingTargetTime = null;
-        drawPlaceholder();
-        return;
-      }
-      canvas.dataset.frame = String(scoreToVideoFrame(score)).padStart(3, "0");
       if (!videoReady || !Number.isFinite(video.duration)) return;
 
-      const targetTime = scoreToVideoTime(score, video.duration);
-      const lastFrameTime = Math.max(0, video.duration - 1 / VIDEO_FPS);
-      pendingTargetTime = Math.min(targetTime, lastFrameTime);
+      pendingTargetTime = scoreToVideoTime(score, video.duration);
       scheduleLatestSeek();
     },
     redraw: drawVideo,

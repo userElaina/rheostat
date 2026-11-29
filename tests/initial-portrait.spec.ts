@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 
 import { APP_PATH, setSliderScore } from "./helpers";
 
@@ -13,14 +13,24 @@ async function readCenterPixels(canvas: Locator): Promise<number[]> {
   });
 }
 
-async function settleVideo(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const video = document.querySelector<HTMLVideoElement>(".evolution-video")!;
-    if (video.seeking) {
-      await new Promise((resolve) => video.addEventListener("seeked", resolve, { once: true }));
-    }
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  });
+async function posterDifference(canvas: Locator, filename: string): Promise<number> {
+  return canvas.evaluate(async (element, url) => {
+    const poster = new Image();
+    poster.src = url;
+    await poster.decode();
+    const thumbnail = document.createElement("canvas");
+    thumbnail.width = thumbnail.height = 32;
+    const context = thumbnail.getContext("2d")!;
+    context.imageSmoothingQuality = "high";
+    const sample = (source: CanvasImageSource) => {
+      context.drawImage(source, 0, 0, 32, 32);
+      return context.getImageData(0, 0, 32, 32).data;
+    };
+    const actual = sample(element as HTMLCanvasElement);
+    const expected = sample(poster);
+    const difference = actual.reduce((sum, value, index) => sum + Math.abs(value - expected[index]), 0);
+    return difference / (32 * 32 * 3);
+  }, `${APP_PATH}frames/${filename}`);
 }
 
 test("子路径下的静态首帧会交给 Range 视频，且没有资源加载失败", async ({ page }) => {
@@ -45,7 +55,7 @@ test("子路径下的静态首帧会交给 Range 视频，且没有资源加载�
   await page.goto(APP_PATH);
 
   await expect(page.locator("#strength-slider")).toBeEnabled();
-  await expect(page.locator(".portrait-canvas")).toHaveAttribute("data-frame", "096");
+  await expect(page.locator(".portrait-canvas")).toHaveAttribute("data-frame", "144");
   await expect(page.locator(".ssr-poster")).toHaveCount(0);
 
   expect(posterRequests).toContain(`${APP_PATH}frames/frame-12.webp`);
@@ -87,7 +97,7 @@ test("拖动滑杆使用视频帧更新画面，不请求等级图片", async ({
   const posterRequests: string[] = [];
   page.on("request", (request) => {
     const pathname = new URL(request.url()).pathname;
-    if (/\/frames\/frame-\d+\.(?:png|webp)$/u.test(pathname)) posterRequests.push(pathname);
+    if (pathname.startsWith(`${APP_PATH}frames/`)) posterRequests.push(pathname);
   });
 
   await page.goto(APP_PATH);
@@ -95,55 +105,43 @@ test("拖动滑杆使用视频帧更新画面，不请求等级图片", async ({
   await expect(page.locator("#strength-slider")).toBeEnabled();
   posterRequests.length = 0;
 
-  await setSliderScore(page, -10);
+  await setSliderScore(page, -15);
   await expect(canvas).toHaveAttribute("data-frame", "000");
-  const firstPixels = await canvas.evaluate((element) => Array.from(
-    (element as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, 32, 32).data,
-  ));
+  const firstPixels = await readCenterPixels(canvas);
   await setSliderScore(page, 15);
-  await expect(canvas).toHaveAttribute("data-frame", "240");
-  await expect.poll(async () => canvas.evaluate((element, previousPixels) => {
-    const pixels = (element as HTMLCanvasElement)
-      .getContext("2d")!
-      .getImageData(0, 0, 32, 32).data;
-    return pixels.some((value, index) => value !== previousPixels[index]);
-  }, firstPixels)).toBe(true);
+  await expect(canvas).toHaveAttribute("data-frame", "288");
+  await expect.poll(() => readCenterPixels(canvas)).not.toEqual(firstPixels);
 
   expect(posterRequests).toEqual([]);
 });
 
-test("梁化区间显示占位图，进入小难梁后恢复视频帧", async ({ page }) => {
-  const placeholderStatuses: number[] = [];
-  page.on("response", (response) => {
-    if (/\/frames\/placeholder\.svg$/u.test(new URL(response.url()).pathname)) {
-      placeholderStatuses.push(response.status());
-    }
-  });
-
+test("梁化经中间形态过渡到小难梁，快速回拖能还原画面", async ({ page }) => {
   await page.goto(APP_PATH);
   const canvas = page.locator(".portrait-canvas");
   await expect(page.locator("#strength-slider")).toBeEnabled();
 
   await setSliderScore(page, -15);
-  await expect(canvas).toHaveAttribute("data-frame", "placeholder");
-  const placeholderPixels = await readCenterPixels(canvas);
-  const alphas = placeholderPixels.filter((_, index) => index % 4 === 3);
-  expect(alphas.every((alpha) => alpha === 255)).toBe(true);
-  expect(placeholderStatuses).toContain(200);
+  await expect(canvas).toHaveAttribute("data-frame", "000");
+  await expect.poll(() => posterDifference(canvas, "lianghua-00.webp")).toBeLessThan(12);
+  const firstPixels = await readCenterPixels(canvas);
 
-  await setSliderScore(page, -11);
-  await expect(canvas).toHaveAttribute("data-frame", "placeholder");
+  let previous = firstPixels;
+  for (let step = 1; step <= 5; step += 1) {
+    await setSliderScore(page, -15 + 5 * step / 6);
+    await expect(canvas).toHaveAttribute("data-frame", String(step * 8).padStart(3, "0"));
+    await expect.poll(() => posterDifference(canvas, `lianghua-0${step}.webp`)).toBeLessThan(12);
+    const current = await readCenterPixels(canvas);
+    expect(current).not.toEqual(previous);
+    previous = current;
+  }
 
   await setSliderScore(page, -10);
-  await expect(canvas).toHaveAttribute("data-frame", "000");
-  await expect.poll(() => readCenterPixels(canvas)).not.toEqual(placeholderPixels);
+  await expect(canvas).toHaveAttribute("data-frame", "048");
+  await expect.poll(() => posterDifference(canvas, "frame-00.webp")).toBeLessThan(12);
 
-  // 视频定位尚未结束就退回梁化时，迟到的视频帧不能盖掉占位图。
   await setSliderScore(page, 15);
-  await expect(canvas).toHaveAttribute("data-frame", "240");
   await setSliderScore(page, -10);
   await setSliderScore(page, -15);
-  await settleVideo(page);
-  await expect(canvas).toHaveAttribute("data-frame", "placeholder");
-  expect(await readCenterPixels(canvas)).toEqual(placeholderPixels);
+  await expect(canvas).toHaveAttribute("data-frame", "000");
+  await expect.poll(() => readCenterPixels(canvas)).toEqual(firstPixels);
 });
