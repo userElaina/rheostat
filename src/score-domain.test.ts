@@ -10,26 +10,39 @@ describe("signed score domain", () => {
   });
 
   it.each([
-    [-15, 0, "小难梁"],
-    [-9, 6, "牢梁"],
-    [-3, 12, "梁子"],
-    [3, 18, "梁圣"],
-    [9, 24, "梁神"],
+    [-15, 0, "梁化"],
+    [-10, 5, "小难梁"],
+    [-5, 10, "梁白开"],
+    [0, 15, "梁子"],
+    [5, 20, "梁武峰"],
+    [10, 25, "梁圣"],
     [15, 30, "梁祖"],
-  ] as const)("将分值 %s 映射到帧 %s 和阶段 %s", (score, frameIndex, stage) => {
+  ] as const)("将分值 %s 映射到刻度 %s 和阶段 %s", (score, levelIndex, stage) => {
     expect(describeScore(score)).toMatchObject({
       displayScore: score,
-      frameIndex,
+      levelIndex,
       stage,
     });
   });
 
   it("让文字、阶段和图片共享同一个四舍五入结果", () => {
-    expect(describeScore(2.5)).toMatchObject({
-      displayScore: 3,
-      frameIndex: 18,
+    expect(describeScore(9.5)).toMatchObject({
+      displayScore: 10,
+      levelIndex: 25,
       stage: "梁圣",
     });
+    expect(describeScore(9.49)).toMatchObject({
+      displayScore: 9,
+      levelIndex: 24,
+      stage: "梁武峰",
+    });
+  });
+
+  it("只有小难梁之前的梁化使用占位图", () => {
+    expect(describeScore(-15).isPlaceholder).toBe(true);
+    expect(describeScore(-10.6).isPlaceholder).toBe(true);
+    expect(describeScore(-10.4).isPlaceholder).toBe(false);
+    expect(describeScore(15).isPlaceholder).toBe(false);
   });
 
   it("计算相对于完整轨道的百分比", () => {

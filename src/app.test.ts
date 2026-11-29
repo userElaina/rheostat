@@ -36,36 +36,38 @@ describe("liang slider app", () => {
     const positions: number[] = [];
     const controller = mountApp(root, (position) => positions.push(position));
 
-    controller.setScore(3.35);
+    controller.setScore(6.35);
 
     const slider = root.querySelector<HTMLInputElement>("#strength-slider")!;
-    expect(slider.value).toBe("3.35");
-    expect(controller.score).toBe(3.35);
-    expect(positions.at(-1)).toBe(3.35);
-    expect(root.querySelector(".stage-name")?.textContent).toBe("梁圣");
-    expect(root.querySelector(".level-output")?.textContent).toBe("+03");
+    expect(slider.value).toBe("6.35");
+    expect(controller.score).toBe(6.35);
+    expect(positions.at(-1)).toBe(6.35);
+    expect(root.querySelector(".stage-name")?.textContent).toBe("梁武峰");
+    expect(root.querySelector(".level-output")?.textContent).toBe("+06");
   });
 
   it("初始状态显示中立梁子", () => {
     mountApp(root);
 
     expect(root.querySelector(".stage-name")?.textContent).toBe("梁子");
+    expect(root.querySelector(".stage-index")?.textContent).toBe("阶段 04 / 07");
     expect(root.querySelector(".level-output")?.textContent).toBe("00");
     expect(root.querySelector(".load-state")?.textContent).toBe("载入连续祖力…");
   });
 
-  it("拖动滑杆时实时回调分值，并同步梁神文字和无障碍读数", () => {
+  it("拖动滑杆时实时回调分值，并同步梁圣文字和无障碍读数", () => {
     const positions: number[] = [];
     const controller = mountApp(root, (position) => positions.push(position));
 
-    controller.slider.value = "9";
+    controller.slider.value = "10";
     controller.slider.dispatchEvent(new Event("input", { bubbles: true }));
 
-    expect(positions.at(-1)).toBe(9);
-    expect(controller.score).toBe(9);
-    expect(root.querySelector(".stage-name")?.textContent).toBe("梁神");
+    expect(positions.at(-1)).toBe(10);
+    expect(controller.score).toBe(10);
+    expect(root.querySelector(".stage-name")?.textContent).toBe("梁圣");
+    expect(root.querySelector(".stage-index")?.textContent).toBe("阶段 06 / 07");
     expect(controller.slider.getAttribute("aria-valuetext")).toBe(
-      "梁神，强度 +09，范围 -15 到 +15",
+      "梁圣，强度 +10，范围 -15 到 +15",
     );
   });
 
@@ -97,13 +99,23 @@ describe("liang slider app", () => {
     expect(loadState.textContent).toBe("连续画面加载失败，请刷新重试");
   });
 
-  it("显示六个命名节点", () => {
+  it("显示七个命名节点，并让大刻度落在节点分值上", () => {
     mountApp(root);
 
     const labels = Array.from(root.querySelectorAll(".stage-marker"), (node) =>
       node.textContent?.trim(),
     );
+    const markerScores = Array.from(
+      root.querySelectorAll<HTMLElement>(".stage-marker"),
+      (node) => node.dataset.score,
+    );
+    const majorTickScores = Array.from(
+      root.querySelectorAll<HTMLElement>(".tick--major"),
+      (node) => node.dataset.score,
+    );
 
-    expect(labels).toEqual(["小难梁", "牢梁", "梁子", "梁圣", "梁神", "梁祖"]);
+    expect(labels).toEqual(["梁化", "小难梁", "梁白开", "梁子", "梁武峰", "梁圣", "梁祖"]);
+    expect(markerScores).toEqual(["-15", "-10", "-5", "0", "5", "10", "15"]);
+    expect(majorTickScores).toEqual(markerScores);
   });
 });

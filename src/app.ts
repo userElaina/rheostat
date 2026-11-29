@@ -25,7 +25,8 @@ function createTicks(): string {
     { length: SCORE_COUNT },
     (_, index) => {
       const score = MIN_SCORE + index;
-      return `<i class="tick" data-score="${score}" aria-hidden="true"></i>`;
+      const major = index % SCORES_PER_STAGE === 0 ? " tick--major" : "";
+      return `<i class="tick${major}" data-score="${score}" aria-hidden="true"></i>`;
     },
   ).join("");
 }
@@ -37,13 +38,19 @@ function createStageMarkers(): string {
   ).join("");
 }
 
+function formatStageIndex(stageIndex: number): string {
+  const pad = (value: number): string => String(value).padStart(2, "0");
+  return `阶段 ${pad(stageIndex + 1)} / ${pad(STAGES.length)}`;
+}
+
 export function mountApp(
   root: HTMLElement,
   onScoreChange: ScoreChangeHandler = () => undefined,
   initialPoster?: HTMLImageElement,
 ): AppController {
+  const initial = describeScore(0);
   root.innerHTML = `
-    <div class="experience" data-stage="0">
+    <div class="experience" data-stage="${initial.stageIndex}">
       <header class="masthead">
         <div>
           <p class="eyebrow">LIANG INTENSITY CALIBRATOR</p>
@@ -56,10 +63,10 @@ export function mountApp(
       </header>
 
       <section class="portrait-zone" aria-labelledby="current-stage-label">
-        <p class="stage-ghost" aria-hidden="true">小难梁</p>
+        <p class="stage-ghost" aria-hidden="true">${initial.stage}</p>
         <div class="portrait-shell">
           <div class="imperial-halo" aria-hidden="true"></div>
-          <canvas class="portrait-canvas" role="img" aria-label="当前形态：小难梁"></canvas>
+          <canvas class="portrait-canvas" role="img" aria-label="当前形态：${initial.stage}"></canvas>
           <div class="scan-grid" aria-hidden="true"></div>
           <span class="frame-corner frame-corner--tl" aria-hidden="true"></span>
           <span class="frame-corner frame-corner--tr" aria-hidden="true"></span>
@@ -70,8 +77,8 @@ export function mountApp(
 
         <div class="stage-readout">
           <span id="current-stage-label">当前状态</span>
-          <p class="stage-name" aria-live="polite">小难梁</p>
-          <span class="stage-index">阶段 01 / 06</span>
+          <p class="stage-name" aria-live="polite">${initial.stage}</p>
+          <span class="stage-index">${formatStageIndex(initial.stageIndex)}</span>
         </div>
       </section>
 
@@ -126,14 +133,14 @@ export function mountApp(
     output.textContent = formatSignedScore(state.displayScore);
     stageName.textContent = state.stage;
     stageGhost.textContent = state.stage;
-    stageIndex.textContent = `阶段 ${String(state.stageIndex + 1).padStart(2, "0")} / 06`;
+    stageIndex.textContent = formatStageIndex(state.stageIndex);
     canvas.setAttribute("aria-label", `当前形态：${state.stage}`);
     experience.dataset.stage = String(state.stageIndex);
     experience.style.setProperty("--strength", String(state.trackProgress));
     experience.style.setProperty("--stage-progress", String(state.stageProgress));
 
     ticks.forEach((tick, index) => {
-      tick.classList.toggle("is-active", index <= state.frameIndex);
+      tick.classList.toggle("is-active", index <= state.levelIndex);
     });
     markers.forEach((marker, index) => {
       marker.classList.toggle("is-current", index === state.stageIndex);

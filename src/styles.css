@@ -98,14 +98,14 @@ label {
   opacity: 0.28;
 }
 
-.experience[data-stage="4"],
-.experience[data-stage="5"] {
+.experience[data-stage="5"],
+.experience[data-stage="6"] {
   --ink: #f4f1e8;
   --muted: #b8b4a9;
   --thumb-bg: #1a1715;
 }
 
-.experience[data-stage="5"] {
+.experience[data-stage="6"] {
   --accent: #c19a49;
 }
 
@@ -264,7 +264,7 @@ h1 {
   transition: opacity 500ms ease, transform 700ms ease;
 }
 
-.experience[data-stage="5"] .imperial-halo {
+.experience[data-stage="6"] .imperial-halo {
   opacity: 0.8;
   transform: rotate(calc(var(--strength) * 28deg)) scale(1);
 }
@@ -373,7 +373,7 @@ h1 {
   text-shadow: 0 0 calc(var(--strength) * 24px) rgb(193 154 73 / 46%);
 }
 
-.experience[data-stage="5"] .stage-name {
+.experience[data-stage="6"] .stage-name {
   color: #d5b56e;
 }
 
@@ -412,7 +412,7 @@ h1 {
   transition: height 120ms ease, opacity 120ms ease, background 120ms ease;
 }
 
-.tick:nth-child(6n + 1) {
+.tick--major {
   height: 18px;
   opacity: 0.5;
 }
@@ -423,7 +423,7 @@ h1 {
   opacity: 0.95;
 }
 
-.tick.is-active:nth-child(6n + 1) {
+.tick.is-active.tick--major {
   height: 24px;
 }
 

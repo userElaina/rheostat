@@ -53,7 +53,7 @@ describe("static Pages bootstrap", () => {
     const [root, , poster] = mocks.mountApp.mock.calls[0];
     expect(root).toBe(document.querySelector("#app"));
     expect(poster?.className).toBe("ssr-poster");
-    expect(poster?.getAttribute("src")).toBe("/frames/frame-15.webp");
+    expect(poster?.getAttribute("src")).toBe("/frames/frame-12.webp");
     expect(mocks.renderer.drawPoster).toHaveBeenCalledWith(poster, 0);
 
     const order = [
