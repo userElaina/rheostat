@@ -112,6 +112,9 @@ CREATE TABLE daily_snapshots (
 - 单元 / 集成测试：`pnpm test -- --run`（`src/api/*.test.ts`、`src/app.test.ts`、`src/main.test.ts`、`src/sites-worker.test.ts` 等）。
 - 浏览器 e2e：`pnpm run test:e2e`（Playwright，桌面与手机）。
 - 发布：先手动运行「Deploy API Worker」workflow（跑测试、构建、迁移、`wrangler deploy`），再推送 `main` 触发 Pages 自动部署；新前端要求 API 返回 `todayVoterCount`，因此必须保证 Worker 先于或与前端同时上线。
+- Fork 部署 Pages：Settings → Pages 的 Source 必须选「GitHub Actions」。选「Deploy from a branch」会原样发布未构建的 `index.html`，其中的 `/src/main.ts` 无法加载，页面白屏。`Deploy GitHub Pages` 在 `main` 或 `gh-pages` 推送后运行。
+- 资源路径：workflow 把 `actions/configure-pages` 输出的 `base_path` 作为 `PAGES_BASE_PATH` 传给 `vite.pages.config.ts`，所以任意仓库名或自定义域名都能正确加载资源；本地构建未设置时仍使用 `/liang-intensity-calibrator/`。
+- API 地址：仓库变量 `VITE_API_BASE_URL` 已设置时必须是合法的 HTTPS origin，否则构建失败；未设置时构建只给出警告，页面显示「社区数据暂时无法加载」。自有 Worker 还需要把 Pages origin 加入 `wrangler.json` 的 `ALLOWED_ORIGINS`。
 
 ## Out of Scope
 

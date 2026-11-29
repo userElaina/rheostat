@@ -2,7 +2,7 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, gh-pages]
   workflow_dispatch:
 
 permissions:
@@ -23,14 +23,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: npm ci
       - name: Validate API origin and build Pages
         run: |
-          node scripts/validate-api-base-url.mjs
+          if [ -n "$VITE_API_BASE_URL" ]; then
+            node scripts/validate-api-base-url.mjs
+          else
+            echo "::warning::VITE_API_BASE_URL is not set; building without the community API."
+          fi
           npm run build:pages
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist-pages
