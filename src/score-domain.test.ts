@@ -1,23 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  clampScore,
-  describeScore,
-  formatSignedScore,
-  normalizeVotePosition,
-} from "./score-domain";
+import { clampScore, describeScore, formatSignedScore } from "./score-domain";
 
 describe("signed score domain", () => {
   it("限制分值到 -15 到 15", () => {
     expect(clampScore(-16)).toBe(-15);
     expect(clampScore(0)).toBe(0);
     expect(clampScore(16)).toBe(15);
-  });
-
-  it("把投票标准化为范围内整数", () => {
-    expect(normalizeVotePosition(-20)).toBe(-15);
-    expect(normalizeVotePosition(7.6)).toBe(8);
-    expect(normalizeVotePosition(20)).toBe(15);
   });
 
   it.each([

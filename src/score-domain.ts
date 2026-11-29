@@ -1,6 +1,5 @@
 export const MIN_SCORE = -15;
 export const MAX_SCORE = 15;
-export const DEFAULT_SCORE = 0;
 export const SCORE_SPAN = MAX_SCORE - MIN_SCORE;
 export const SCORE_COUNT = SCORE_SPAN + 1;
 export const SCORES_PER_STAGE = 6;
@@ -21,10 +20,6 @@ export interface ScoreDescription {
 
 export function clampScore(score: number): number {
   return Math.min(MAX_SCORE, Math.max(MIN_SCORE, score));
-}
-
-export function normalizeVotePosition(position: number): number {
-  return Math.round(clampScore(position));
 }
 
 export function describeScore(rawScore: number): ScoreDescription {

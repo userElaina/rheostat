@@ -1,17 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import {
-  API_ORIGIN,
-  APP_PATH,
-  INITIAL_SCORE,
-  installApiRoutes,
-  setSliderScore,
-} from "./api-fixture";
+import { APP_PATH, setSliderScore } from "./helpers";
 
-test("Pages 静态首帧会在跨域社区分数返回后交给 Range 视频", async ({ page }) => {
+test("子路径下的静态首帧会交给 Range 视频，且没有资源加载失败", async ({ page }) => {
   const posterRequests: string[] = [];
   const videoResponses: Array<{ pathname: string; status: number }> = [];
-  const api = await installApiRoutes(page);
+  const failedResponses: string[] = [];
+  const pageErrors: string[] = [];
 
   page.on("request", (request) => {
     const pathname = new URL(request.url()).pathname;
@@ -22,30 +17,25 @@ test("Pages 静态首帧会在跨域社区分数返回后交给 Range 视频", a
     if (/\/video\/liang-evolution\.(?:webm|mp4)$/u.test(pathname)) {
       videoResponses.push({ pathname, status: response.status() });
     }
+    if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
   });
+  page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto(APP_PATH);
 
-  await expect(page.locator("#liang-initial-state")).toHaveCount(0);
-  await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(0);
   await expect(page.locator("#strength-slider")).toBeEnabled();
-  await expect(page.locator(".portrait-canvas")).toHaveAttribute("data-frame", "140");
-  await expect(page.locator(".community-ghost-thumb")).toHaveAttribute(
-    "aria-label",
-    `社区当前分值 ${INITIAL_SCORE.score.toFixed(2)}`,
-  );
+  await expect(page.locator(".portrait-canvas")).toHaveAttribute("data-frame", "120");
   await expect(page.locator(".ssr-poster")).toHaveCount(0);
 
   expect(posterRequests).toContain(`${APP_PATH}frames/frame-15.webp`);
-  expect(api.scoreRequests).toHaveLength(1);
-  expect(api.scoreRequests[0].url()).toBe(`${API_ORIGIN}/api/score`);
   expect(videoResponses.some(({ pathname, status }) =>
     pathname.startsWith(`${APP_PATH}video/`) && status === 206,
   )).toBe(true);
+  expect(failedResponses).toEqual([]);
+  expect(pageErrors).toEqual([]);
 });
 
 test("解码视频不改变肖像容器的正方形布局", async ({ page }) => {
-  await installApiRoutes(page);
   await page.goto(APP_PATH);
   await expect(page.locator("#strength-slider")).toBeEnabled();
 
@@ -74,7 +64,6 @@ test("解码视频不改变肖像容器的正方形布局", async ({ page }) => 
 
 test("拖动滑杆使用视频帧更新画面，不请求等级图片", async ({ page }) => {
   const posterRequests: string[] = [];
-  await installApiRoutes(page);
   page.on("request", (request) => {
     const pathname = new URL(request.url()).pathname;
     if (/\/frames\/frame-\d+\.(?:png|webp)$/u.test(pathname)) posterRequests.push(pathname);

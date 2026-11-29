@@ -1,21 +1,19 @@
-name: Deploy GitHub Pages
+name: Publish GitHub Pages
 
 on:
   push:
-    branches: [main, gh-pages]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: github-pages
+  group: publish-pages
   cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,30 +21,32 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - id: pages
-        uses: actions/configure-pages@v5
       - run: npm ci
-      - name: Validate API origin and build Pages
+      - run: npm run build
+      # Pages 以「Deploy from a branch」方式托管 gh-pages 根目录，所以这里要发布构建产物，而不是源码。
+      - name: Publish dist to the gh-pages branch
         run: |
-          if [ -n "$VITE_API_BASE_URL" ]; then
-            node scripts/validate-api-base-url.mjs
-          else
-            echo "::warning::VITE_API_BASE_URL is not set; building without the community API."
-          fi
-          npm run build:pages
-        env:
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
-          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist-pages
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          site="$RUNNER_TEMP/gh-pages"
+          if git fetch --depth=1 origin gh-pages; then
+            git worktree add --detach "$site" FETCH_HEAD
+          else
+            git worktree add --detach "$site" HEAD
+            git -C "$site" checkout --orphan gh-pages
+          fi
+
+          find "$site" -mindepth 1 -maxdepth 1 -not -name .git -exec rm -rf {} +
+          cp -a dist/. "$site"/
+          touch "$site/.nojekyll"
+
+          cd "$site"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "gh-pages is already up to date."
+            exit 0
+          fi
+          git commit -m "chore(pages): publish ${GITHUB_SHA::7}"
+          git push origin HEAD:gh-pages

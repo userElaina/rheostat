@@ -5,7 +5,7 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const mediaFiles = ["liang-evolution.webm", "liang-evolution.mp4"];
 const projectRoot = process.cwd();
 const sourceDirectory = resolve(projectRoot, "media");
-const targetDirectory = resolve(projectRoot, "dist-pages/video");
+const targetDirectory = resolve(projectRoot, "dist/video");
 
 await rm(targetDirectory, { recursive: true, force: true });
 await mkdir(targetDirectory, { recursive: true });

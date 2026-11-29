@@ -20,10 +20,10 @@ async function fixture(): Promise<string> {
   const directory = await mkdtemp(resolve(tmpdir(), "liang-pages-media-"));
   tempDirectories.push(directory);
   await mkdir(resolve(directory, "media"));
-  await mkdir(resolve(directory, "dist-pages/video"), { recursive: true });
+  await mkdir(resolve(directory, "dist/video"), { recursive: true });
   await writeFile(resolve(directory, "media/liang-evolution.webm"), "webm");
   await writeFile(resolve(directory, "media/liang-evolution.mp4"), "mp4");
-  await writeFile(resolve(directory, "dist-pages/video/stale.txt"), "stale");
+  await writeFile(resolve(directory, "dist/video/stale.txt"), "stale");
   return directory;
 }
 
@@ -33,11 +33,11 @@ describe("copy-pages-media", () => {
 
     await execFileAsync(process.execPath, [script], { cwd: directory });
 
-    await expect(readFile(resolve(directory, "dist-pages/video/liang-evolution.webm"), "utf8"))
+    await expect(readFile(resolve(directory, "dist/video/liang-evolution.webm"), "utf8"))
       .resolves.toBe("webm");
-    await expect(readFile(resolve(directory, "dist-pages/video/liang-evolution.mp4"), "utf8"))
+    await expect(readFile(resolve(directory, "dist/video/liang-evolution.mp4"), "utf8"))
       .resolves.toBe("mp4");
-    await expect(readFile(resolve(directory, "dist-pages/video/stale.txt"), "utf8"))
+    await expect(readFile(resolve(directory, "dist/video/stale.txt"), "utf8"))
       .rejects.toThrow();
   });
 

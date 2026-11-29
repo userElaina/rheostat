@@ -1,26 +1,21 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const appUrl = "http://127.0.0.1:5173/rheostat/";
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:5173/liang-intensity-calibrator/",
+    baseURL: appUrl,
     trace: "retain-on-failure",
   },
-  webServer: [
-    {
-      command:
-        "VITE_API_BASE_URL=http://127.0.0.1:8787 npm run build:pages && npm run preview:pages",
-      url: "http://127.0.0.1:5173/liang-intensity-calibrator/",
-      reuseExistingServer: false,
-    },
-    {
-      command: "npm run test:api",
-      url: "http://127.0.0.1:8787/__test/health",
-      reuseExistingServer: false,
-    },
-  ],
+  webServer: {
+    // 构建产物使用相对路径；用子路径预览来复现 GitHub Pages 的项目站点。
+    command: "npm run build && npm run preview -- --host 127.0.0.1 --port 5173 --base /rheostat/",
+    url: appUrl,
+    reuseExistingServer: false,
+  },
   projects: [
     {
       name: "desktop-chromium",
