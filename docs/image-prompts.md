@@ -32,7 +32,7 @@
 
 ## 02 梁子
 
-用内置 ImageGen 参考梁文锋 2019 年出席上海私募金牛奖论坛的蓝西服近照，重绘他的黑色碎刘海、窄金属半框眼镜、鼻翼、下颌轮廓和清瘦的肩颈。嘴唇微张，目光自然直视镜头。保持原“梁子”正面平视的角度、肩线、冷灰背景和大头照裁切，穿蓝色翻领西装与浅色敞领衬衫。[现场近照（VCG / Getty Images，刊于 The Wire China）](https://www.thewirechina.com/2025/02/23/charting-high-flyers-rise-high-flyer-quant-deepseek/)
+用内置 ImageGen 参考梁文锋 2019 年出席上海私募金牛奖论坛的蓝西服近照，重绘他的黑色碎刘海、窄金属半框眼镜、鼻翼、下颌轮廓和清瘦的肩颈。沿用“梁白开”和“梁武峰”的严肃神态，双唇自然闭合，嘴角平直，眉心微收，目光沉静地直视镜头。保持原“梁子”正面平视的角度、肩线、冷灰背景和大头照裁切，穿蓝色翻领西装与浅色敞领衬衫。[现场近照（VCG / Getty Images，刊于 The Wire China）](https://www.thewirechina.com/2025/02/23/charting-high-flyers-rise-high-flyer-quant-deepseek/)
 
 ## 03 梁圣
 
