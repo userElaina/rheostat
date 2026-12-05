@@ -55,10 +55,12 @@ test("子路径下的静态首帧会交给 Range 视频，且没有资源加载�
   await page.goto(APP_PATH);
 
   await expect(page.locator("#strength-slider")).toBeEnabled();
-  await expect(page.locator(".portrait-canvas")).toHaveAttribute("data-frame", "144");
+  const canvas = page.locator(".portrait-canvas");
+  await expect(canvas).toHaveAttribute("data-frame", "144");
   await expect(page.locator(".ssr-poster")).toHaveCount(0);
 
   expect(posterRequests).toContain(`${APP_PATH}frames/frame-12.webp`);
+  await expect.poll(() => posterDifference(canvas, "frame-12.webp")).toBeLessThan(5);
   expect(videoResponses.some(({ pathname, status }) =>
     pathname.startsWith(`${APP_PATH}video/`) && status === 206,
   )).toBe(true);
